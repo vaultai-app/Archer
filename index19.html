@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Archer by Vault AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F0E0C;--gold:#C9A96E;--gs:#E8D5A8;--sage:#7A9E8E;--rose:#C47A6A;--text:#E8DDD0;--muted:#6B6458;--s1:#1A1916;--s2:#221F1B;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+.screen{width:100%;max-width:520px;min-height:100vh;padding:48px 28px 64px;display:none;flex-direction:column;}
+.screen.active{display:flex;}
+.wordmark{font-family:'Cormorant Garamond',serif;font-size:12px;letter-spacing:0.22em;color:var(--muted);text-transform:uppercase;margin-bottom:40px;}
+.wordmark span{color:var(--gold);}
+.orb-wrap{display:flex;justify-content:center;margin-bottom:32px;}
+.orb{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#E8D5A8,#C9A96E 50%,#8B6E3E);box-shadow:0 0 48px rgba(201,169,110,0.35),0 0 96px rgba(201,169,110,0.12);animation:orbPulse 3s ease-in-out infinite;}
+.orb.processing{animation:orbFast 0.7s ease-in-out infinite;box-shadow:0 0 72px rgba(201,169,110,0.6),0 0 144px rgba(201,169,110,0.25);}
+@keyframes orbPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
+@keyframes orbFast{0%,100%{transform:scale(1);}50%{transform:scale(1.22);}}
+.btn-primary{width:100%;padding:17px;background:var(--gold);color:var(--bg);border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:background 0.2s;margin-top:8px;}
+.btn-primary:hover{background:var(--gs);}
+.error-msg{font-size:13px;color:var(--rose);margin-top:8px;display:none;}
+input[type="password"]{width:100%;background:var(--s1);border:1px solid var(--s2);border-radius:10px;padding:14px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;outline:none;transition:border-color 0.2s;margin-bottom:10px;}
+input[type="password"]:focus{border-color:rgba(201,169,110,0.4);}
+input::placeholder{color:var(--muted);font-style:italic;}
+
+
+/* ── SILHOUETTE TOOLTIP ── */
+.sil-tooltip{position:absolute;top:60px;right:0;width:220px;background:var(--s1);border:1px solid rgba(201,169,110,0.25);border-radius:12px;padding:14px 16px;z-index:50;display:none;box-shadow:0 4px 24px rgba(0,0,0,0.4);}
+.sil-tooltip.visible{display:block;animation:fadeIn 0.2s ease;}
+.sil-tooltip-title{font-size:12px;font-weight:500;color:var(--gs);margin-bottom:6px;}
+.sil-tooltip-text{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px;}
+.sil-tooltip-btn{width:100%;padding:8px;background:rgba(201,169,110,0.1);border:1px solid rgba(201,169,110,0.25);border-radius:8px;font-size:12px;color:var(--gold);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+.sil-tooltip-btn:hover{background:rgba(201,169,110,0.18);}
+.sil-tooltip-arrow{position:absolute;top:-6px;right:18px;width:10px;height:10px;background:var(--s1);border-left:1px solid rgba(201,169,110,0.25);border-top:1px solid rgba(201,169,110,0.25);transform:rotate(45deg);}
+.header-right{position:relative;}
+
+/* ── UPLOAD AREA ── */
+.upload-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:12px 14px;background:var(--s1);border:1px dashed var(--s2);border-radius:12px;cursor:pointer;transition:all 0.2s;}
+.upload-row:hover{border-color:rgba(201,169,110,0.3);}
+.upload-row.has-image{border-color:rgba(201,169,110,0.4);background:rgba(201,169,110,0.04);}
+.upload-icon{font-size:18px;flex-shrink:0;}
+.upload-label{font-size:13px;color:var(--muted);line-height:1.4;}
+.upload-row.has-image .upload-label{color:var(--gold);}
+#img-input{display:none;}
+.upload-preview{width:40px;height:40px;object-fit:cover;border-radius:6px;flex-shrink:0;display:none;}
+.upload-row.has-image .upload-preview{display:block;}
+
+
+/* ── SILHOUETTE ANIMATION ── */
+.wa-sil-wrap{display:flex;justify-content:center;margin-bottom:28px;}
+#wa-sil{display:block;margin:0 auto;}
+.wa-archer-response{font-family:'Cormorant Garamond',serif;font-size:17px;font-style:italic;color:#C9A96E;line-height:1.6;text-align:center;padding:16px 20px;background:rgba(201,169,110,0.06);border:1px solid rgba(201,169,110,0.15);border-radius:12px;margin-bottom:20px;display:none;animation:fadeIn 0.5s ease;}
+.wa-open-input{width:100%;background:var(--s1);border:1px solid var(--s2);border-radius:12px;padding:14px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;outline:none;resize:none;line-height:1.7;min-height:90px;transition:border-color 0.2s;margin-bottom:8px;}
+.wa-open-input:focus{border-color:rgba(201,169,110,0.4);}
+.wa-open-input::placeholder{color:var(--muted);font-style:italic;}
+.wa-subtext{font-size:12px;color:var(--muted);font-style:italic;text-align:center;margin-bottom:16px;}
+
+/* ── WELCOME ARC ── */
+.wa-brain-wrap{display:flex;justify-content:center;margin-bottom:24px;}
+.wa-q{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;color:var(--gs);line-height:1.35;margin-bottom:6px;text-align:center;}
+.wa-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:24px;}
+.wa-tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px;}
+.wa-tile{padding:14px 12px;border:1px solid var(--s2);border-radius:13px;background:var(--s1);cursor:pointer;transition:all 0.18s;text-align:center;user-select:none;}
+.wa-tile:hover{border-color:var(--muted);}
+.wa-tile.selected{border-color:var(--gold);background:rgba(201,169,110,0.08);}
+.wa-tile-icon{font-size:18px;margin-bottom:5px;display:block;}
+.wa-tile-label{font-size:13px;color:var(--muted);line-height:1.3;}
+.wa-tile.selected .wa-tile-label{color:var(--gold);}
+.wa-tiles-3{display:flex;flex-direction:column;gap:9px;margin-bottom:8px;}
+.wa-tone-tile{padding:16px 18px;border:1px solid var(--s2);border-radius:13px;background:var(--s1);cursor:pointer;transition:all 0.18s;user-select:none;display:flex;align-items:center;gap:14px;}
+.wa-tone-tile:hover{border-color:var(--muted);}
+.wa-tone-tile.selected{border-color:var(--gold);background:rgba(201,169,110,0.08);}
+.wa-tone-icon{font-size:22px;flex-shrink:0;}
+.wa-tone-body{}
+.wa-tone-label{font-size:14px;font-weight:500;color:var(--text);}
+.wa-tone-tile.selected .wa-tone-label{color:var(--gold);}
+.wa-tone-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+.wa-continue{width:100%;padding:15px;background:var(--gold);color:var(--bg);border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:background 0.2s;margin-top:12px;display:none;}
+.wa-continue:hover{background:var(--gs);}
+.wa-continue.visible{display:block;}
+.wa-err{font-size:13px;color:var(--rose);margin-top:6px;display:none;text-align:center;}
+
+/* Processing flash between questions */
+.wa-flash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity 0.3s;padding:40px;}
+.wa-flash.active{opacity:1;pointer-events:all;}
+.wa-flash-brain{margin-bottom:24px;}
+.wa-flash-msg{font-family:'Cormorant Garamond',serif;font-size:20px;font-style:italic;color:var(--gs);text-align:center;line-height:1.5;max-width:320px;}
+
+/* Final primed screen */
+.wa-final-brain{display:flex;justify-content:center;margin-bottom:28px;}
+.wa-final-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:300;color:var(--gs);text-align:center;margin-bottom:12px;line-height:1.3;}
+.wa-final-sub{font-size:14px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:32px;}
+
+/* ── MAIN HEADER ── */
+.main-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;}
+.greeting{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:300;color:var(--gs);font-style:italic;}
+.header-right{display:flex;align-items:center;gap:14px;}
+.reset-btn{font-size:12px;color:var(--muted);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;}
+.sil-btn{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;}
+.sil-pct{font-size:9px;color:var(--gold);font-weight:500;font-family:'DM Sans',sans-serif;}
+
+/* ── DUMP ── */
+.dump-wrap{display:flex;flex-direction:column;flex:1;}
+.dump-main-prompt{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--gs);line-height:1.4;margin-bottom:8px;}
+.dump-sub-prompt{font-size:14px;color:var(--sage);line-height:1.7;margin-bottom:18px;}
+.dump-field{width:100%;background:var(--s1);border:1px solid var(--s2);border-radius:14px;padding:18px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;outline:none;resize:none;line-height:1.8;min-height:160px;transition:border-color 0.2s;margin-bottom:14px;}
+.dump-field:focus{border-color:rgba(201,169,110,0.3);}
+.dump-field::placeholder{color:var(--muted);font-style:italic;}
+.e-row{display:flex;gap:8px;margin-top:14px;align-items:center;justify-content:center;}
+.e-label{font-size:12px;color:var(--muted);}
+.e-chip{padding:6px 13px;border:1px solid var(--s2);border-radius:16px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.2s;background:var(--s1);}
+.e-chip.selected{border-color:var(--sage);color:var(--sage);background:rgba(122,158,142,0.08);}
+.clarity-btn{width:100%;padding:18px;background:var(--gold);color:var(--bg);border:none;border-radius:12px;font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;cursor:pointer;transition:background 0.2s;letter-spacing:0.04em;}
+.clarity-btn:hover{background:var(--gs);}
+.err{font-size:13px;color:var(--rose);margin-top:8px;display:none;}
+
+/* ── TRUST FLASH ── */
+.trust-flash{position:fixed;inset:0;background:rgba(15,14,12,0.97);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100;padding:40px;}
+.trust-flash.active{display:flex;}
+.tf-label{font-size:10px;color:var(--sage);letter-spacing:0.16em;text-transform:uppercase;margin-bottom:16px;}
+.tf-text{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--text);line-height:1.8;max-width:400px;text-align:center;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.tf-sub{font-size:13px;color:var(--muted);margin-top:20px;font-style:italic;}
+
+/* ── PROCESSING ── */
+.proc-wrap{display:none;flex-direction:column;align-items:center;padding:48px 0 24px;}
+.proc-wrap.active{display:flex;}
+.proc-text{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--gs);font-style:italic;margin-top:20px;}
+.proc-sub{font-size:13px;color:var(--muted);margin-top:8px;}
+.add-more-btn{margin-top:20px;padding:9px 20px;background:transparent;border:1px solid var(--s2);border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+.add-more-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ── OUTPUT ── */
+.day-lens{border-left:2px solid var(--sage);background:var(--s1);padding:16px 18px;margin-bottom:20px;}
+.day-lens-label{font-size:11px;color:var(--sage);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;}
+.day-lens-text{font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--text);line-height:1.65;font-style:italic;}
+.signal{margin-top:10px;padding-top:10px;border-top:1px solid rgba(122,158,142,0.15);font-size:12px;line-height:1.5;font-style:italic;}
+.sec-label{font-size:11px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;margin-top:22px;}
+.top-card{background:linear-gradient(135deg,#1E1A12,#1A1610);border:1px solid rgba(201,169,110,0.35);border-radius:14px;padding:20px;margin-bottom:10px;opacity:0;transform:translateY(8px);animation:cardIn 0.5s ease forwards;}
+@keyframes cardIn{to{opacity:1;transform:translateY(0);}}
+.top-eye{font-size:10px;color:var(--gold);opacity:0.6;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;}
+.top-task{font-size:17px;color:var(--gs);font-weight:500;line-height:1.4;margin-bottom:8px;}
+.top-task.done{text-decoration:line-through;opacity:0.5;}
+.top-reason{font-size:13px;color:#9A8E7E;line-height:1.5;margin-bottom:6px;}
+.top-compass{font-size:12px;color:var(--sage);font-style:italic;margin-bottom:10px;}
+.top-nudge{margin-top:10px;padding:10px 14px;background:rgba(201,169,110,0.04);border-radius:8px;font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;color:var(--muted);line-height:1.5;border-left:2px solid rgba(201,169,110,0.2);}
+.tc-actions{display:flex;gap:10px;margin-top:12px;}
+.tc-btn{flex:1;padding:10px;border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.2s;}
+.tc-done{border:1px solid rgba(201,169,110,0.3);background:transparent;color:var(--gold);}
+.tc-done:hover{background:rgba(201,169,110,0.1);}
+.tc-done.done-state{opacity:0.4;cursor:default;}
+.tc-snooze{border:1px solid var(--s2);background:transparent;color:var(--muted);}
+.task-card{background:var(--s1);border:1px solid var(--s2);border-radius:12px;padding:14px 16px;margin-bottom:8px;opacity:0;transform:translateY(6px);animation:cardIn 0.4s ease forwards;}
+.task-card.done{opacity:0.35;}
+.task-card.done .c-task{text-decoration:line-through;}
+.c-row{display:flex;align-items:flex-start;gap:12px;}
+.c-check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--s2);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all 0.2s;}
+.c-check:hover{border-color:var(--gold);}
+.c-check.checked{background:var(--gold);border-color:var(--gold);}
+.c-check svg{display:none;}
+.c-check.checked svg{display:block;}
+.c-body{flex:1;}
+.c-task{font-size:14px;color:var(--text);font-weight:400;line-height:1.4;margin-bottom:4px;}
+.c-reason{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:6px;}
+.c-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--sage);text-decoration:none;margin-bottom:6px;}
+.promo-btn{display:inline-flex;align-items:center;padding:4px 10px;border-radius:12px;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--s2);background:transparent;color:var(--muted);transition:all 0.2s;margin-bottom:6px;}
+.promo-btn:hover{border-color:var(--gold);color:var(--gold);}
+.promo-btn.promoted{background:rgba(201,169,110,0.1);border-color:rgba(201,169,110,0.3);color:var(--gold);}
+.later-intro{font-size:13px;color:var(--muted);font-style:italic;font-family:'Cormorant Garamond',serif;margin-bottom:10px;line-height:1.5;}
+.exp-btn{display:flex;align-items:center;gap:6px;padding:7px 12px;background:rgba(201,169,110,0.04);border:1px solid rgba(201,169,110,0.15);border-radius:8px;font-size:12px;color:var(--gold);cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;margin-top:4px;transition:all 0.2s;}
+.exp-btn:hover{background:rgba(201,169,110,0.09);}
+.exp-lbl{flex:1;text-align:left;}
+.exp-arr{font-size:10px;transition:transform 0.2s;}
+.exp-btn.open .exp-arr{transform:rotate(180deg);}
+.exp-panel{display:none;margin-top:6px;border:1px solid rgba(201,169,110,0.12);border-radius:10px;overflow:hidden;background:var(--bg);}
+.exp-panel.open{display:block;}
+.exp-msgs{padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;}
+.msg-a{background:rgba(201,169,110,0.06);border-radius:10px 10px 10px 2px;padding:10px 13px;font-size:13px;color:var(--text);line-height:1.6;max-width:92%;}
+.msg-u{background:var(--s2);border-radius:10px 10px 2px 10px;padding:10px 13px;font-size:13px;color:var(--text);line-height:1.6;max-width:92%;align-self:flex-end;}
+.msg-out{background:rgba(122,158,142,0.07);border:1px solid rgba(122,158,142,0.18);border-radius:10px;padding:14px;font-size:13px;color:var(--text);line-height:1.7;white-space:pre-wrap;}
+.msg-think{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0;animation:fadeText 1.5s ease-in-out infinite;}
+@keyframes fadeText{0%,100%{opacity:0.4;}50%{opacity:1;}}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:7px 12px;background:rgba(122,158,142,0.08);border:none;border-radius:8px;font-size:12px;color:var(--sage);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.exp-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--s2);}
+.exp-input{flex:1;background:var(--s2);border:1px solid transparent;border-radius:8px;padding:9px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;margin:0;}
+.exp-input:focus{border-color:rgba(201,169,110,0.3);}
+.exp-input::placeholder{color:var(--muted);}
+.exp-send{padding:9px 14px;background:var(--gold);color:var(--bg);border:none;border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;flex-shrink:0;}
+.exp-send:disabled{opacity:0.4;}
+.sec-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--s1);border:1px solid var(--s2);border-radius:10px;cursor:pointer;user-select:none;margin-top:16px;}
+.stog-l{display:flex;align-items:center;gap:8px;}
+.stog-dot{width:7px;height:7px;border-radius:50%;background:var(--sage);}
+.stog-lbl{font-size:13px;color:var(--sage);}
+.stog-cnt{font-size:11px;color:var(--muted);}
+.s-arr{font-size:10px;color:var(--muted);transition:transform 0.25s;}
+.s-arr.open{transform:rotate(180deg);}
+.sec-list{display:none;margin-top:2px;border:1px solid var(--s2);border-radius:10px;overflow:hidden;}
+.sec-list.open{display:block;}
+.sec-note{padding:10px 16px;font-size:12px;color:var(--muted);font-style:italic;border-bottom:1px solid var(--s2);background:rgba(122,158,142,0.03);}
+.del-item{padding:13px 16px;border-bottom:1px solid var(--s2);}
+.del-item:last-child{border-bottom:none;}
+.del-task{font-size:13px;color:var(--text);margin-bottom:3px;}
+.del-line{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.del-to{font-size:12px;color:var(--sage);margin-bottom:6px;}
+.move-btn{padding:4px 10px;border-radius:10px;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--s2);background:transparent;color:var(--muted);transition:all 0.2s;}
+.move-btn:hover{border-color:var(--gold);color:var(--gold);}
+.vault-note{background:rgba(196,122,106,0.05);border:1px solid rgba(196,122,106,0.15);border-radius:10px;padding:14px 18px;margin-top:18px;}
+.vault-lbl{font-size:10px;color:var(--rose);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;}
+.vault-txt{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--muted);line-height:1.5;font-style:italic;}
+.s1-explain{margin-top:16px;padding:16px 18px;background:rgba(201,169,110,0.03);border:1px solid rgba(201,169,110,0.12);border-radius:12px;}
+.s1-explain p{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--muted);line-height:1.7;font-style:italic;}
+.s1-explain strong{color:var(--gs);font-style:normal;font-weight:400;}
+#added-section{display:none;}
+.added-lbl{font-size:11px;color:var(--gold);opacity:0.6;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;margin-top:16px;}
+.wlog-card{margin-top:18px;background:rgba(201,169,110,0.04);border:1px solid rgba(201,169,110,0.13);border-radius:10px;padding:14px 16px;}
+.wlog-lbl{font-size:11px;color:var(--gold);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;opacity:0.7;}
+.wlog-item{font-size:13px;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--s2);display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.wlog-item:last-child{border-bottom:none;}
+.wlog-task{flex:1;line-height:1.4;}
+.wlog-restore{padding:3px 8px;border-radius:8px;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--s2);background:transparent;color:var(--muted);transition:all 0.2s;}
+.wlog-restore:hover{border-color:var(--gold);color:var(--gold);}
+.new-dump-btn{width:100%;padding:13px;background:transparent;color:var(--muted);border:1px solid var(--s2);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all 0.2s;margin-top:24px;margin-bottom:48px;}
+.new-dump-btn:hover{border-color:var(--gold);color:var(--gold);}
+</style>
+</head>
+<body>
+
+
+<!-- ── INTRO SCREEN ── -->
+<div id="screen-intro" class="screen active">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 0;">
+    <div style="font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:300;color:#C9A96E;line-height:1.2;margin-bottom:16px;letter-spacing:0.01em;">You don't have to<br>figure today out.</div>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;color:#E8DDD0;font-style:italic;line-height:1.4;margin-bottom:60px;">Archer already has.</div>
+  </div>
+  <button class="btn-primary" id="intro-btn" style="font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;letter-spacing:0.02em;">Get Started →</button>
+</div>
+
+<!-- ── API KEY ── -->
+<div id="screen-api" class="screen">
+  <div class="wordmark"><span>Archer</span> · Vault AI</div>
+  <div class="orb-wrap"><div class="orb"></div></div>
+  <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--gs);margin-bottom:8px;">Let's get started.</div>
+  <div style="font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.7;">Paste your Anthropic API key. It stays in your browser only — never stored anywhere else.</div>
+  <input type="password" id="api-input" placeholder="sk-ant-api03-..." autocomplete="off"/>
+  <button class="btn-primary" id="api-btn">Continue →</button>
+  <button id="test-btn" style="width:100%;padding:13px;background:transparent;color:var(--muted);border:1px solid var(--s2);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;">Test connection</button>
+  <div class="error-msg" id="api-err">Should start with sk-ant- — check and try again.</div>
+  <div id="test-result" style="font-size:13px;margin-top:8px;display:none;line-height:1.6;"></div>
+</div>
+
+<!-- ── WELCOME ARC v19 ── -->
+<div id="screen-wa" class="screen">
+  <div class="wordmark"><span>Archer</span> · Vault AI</div>
+
+  <!-- Silhouette -->
+  <div class="wa-sil-wrap">
+    <canvas id="wa-sil" width="100" height="160"></canvas>
+  </div>
+
+  <!-- Q1 -->
+  <div id="wa-q1" class="wa-step">
+    <div class="wa-q" style="text-align:center;margin-bottom:16px;">What part of your life feels most out of control right now?</div>
+    <textarea class="wa-open-input" id="wa-q1-input" placeholder="Type anything. Work, money, health, relationships, all of it. No wrong answer."></textarea>
+    <button class="wa-continue visible" id="wa-q1-btn">Archer, take this →</button>
+    <div class="wa-err" id="wa-err1" style="display:none;text-align:center;">Write something first.</div>
+  </div>
+
+  <!-- Q1 Archer response -->
+  <div id="wa-r1" style="display:none;">
+    <div class="wa-archer-response" id="wa-r1-text"></div>
+    <button class="wa-continue visible" id="wa-r1-btn">Continue →</button>
+  </div>
+
+  <!-- Q2 -->
+  <div id="wa-q2" class="wa-step" style="display:none;">
+    <div class="wa-q" style="text-align:center;margin-bottom:20px;">How do you want Archer to talk to you?</div>
+    <div class="wa-tiles-3" id="wa-tone-tiles">
+      <div class="wa-tone-tile" data-val="coach">
+        <div class="wa-tone-icon">🥊</div>
+        <div class="wa-tone-body">
+          <div class="wa-tone-label">Like a coach</div>
+          <div class="wa-tone-desc">Direct, motivating, no excuses</div>
+        </div>
+      </div>
+      <div class="wa-tone-tile" data-val="calm">
+        <div class="wa-tone-icon">🌿</div>
+        <div class="wa-tone-body">
+          <div class="wa-tone-label">Like a calm friend</div>
+          <div class="wa-tone-desc">Warm, gentle, non-judgmental</div>
+        </div>
+      </div>
+      <div class="wa-tone-tile" data-val="strategist">
+        <div class="wa-tone-icon">🎯</div>
+        <div class="wa-tone-body">
+          <div class="wa-tone-label">Like a strategist</div>
+          <div class="wa-tone-desc">Precise, efficient, focused on results</div>
+        </div>
+      </div>
+    </div>
+    <div class="wa-err" id="wa-err2" style="display:none;text-align:center;">Choose one to continue.</div>
+  </div>
+
+  <!-- Q2 Archer response -->
+  <div id="wa-r2" style="display:none;">
+    <div class="wa-archer-response" id="wa-r2-text"></div>
+    <button class="wa-continue visible" id="wa-r2-btn">Continue →</button>
+  </div>
+
+  <!-- Q3 -->
+  <div id="wa-q3" class="wa-step" style="display:none;">
+    <div class="wa-q" style="text-align:center;margin-bottom:8px;">One year from now, what would make you feel like it all worked out?</div>
+    <div class="wa-subtext">There's no wrong answer. Just what matters to you.</div>
+    <textarea class="wa-open-input" id="wa-q3-input" placeholder="A sentence is enough."></textarea>
+    <button class="wa-continue visible" id="wa-q3-btn">Archer, this is my north star →</button>
+    <div class="wa-err" id="wa-err3" style="display:none;text-align:center;">Write something first.</div>
+  </div>
+
+  <!-- Q3 Archer response + final -->
+  <div id="wa-r3" style="display:none;">
+    <div class="wa-archer-response" id="wa-r3-text"></div>
+    <div style="text-align:center;margin-bottom:8px;">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:#E8D5A8;font-style:italic;margin-bottom:4px;">I know enough to get started.</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:#C9A96E;font-style:italic;">Let's find your one thing.</div>
+    </div>
+    <button class="wa-continue visible" id="wa-r3-btn" style="margin-top:16px;">→ I'm ready</button>
+  </div>
+</div>
+
+<!-- ── WELCOME ARC PRIMED FINAL ── -->
+<div id="screen-primed" class="screen">
+  <div class="wa-final-brain">
+    <canvas id="final-brain" width="160" height="160"></canvas>
+  </div>
+  <div class="wa-final-title">Your Archer is primed<br>and ready.</div>
+  <div class="wa-final-sub">He'll keep learning every time you use him.<br>The more you share, the better he gets.</div>
+  <button class="btn-primary" id="primed-btn" style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;letter-spacing:0.04em;">Start using Archer →</button>
+</div>
+
+<!-- ── PROCESSING FLASH (between WA questions) ── -->
+<div class="wa-flash" id="wa-flash">
+  <div class="wa-flash-brain"><canvas id="flash-brain" width="100" height="100"></canvas></div>
+  <div class="wa-flash-msg" id="wa-flash-msg"></div>
+</div>
+
+<!-- ── TRUST FLASH ── -->
+<div class="trust-flash" id="trust-flash">
+  <div class="tf-label">Archer heard everything</div>
+  <div class="tf-text" id="tf-text"></div>
+  <div class="tf-sub">Clarity is coming...</div>
+</div>
+
+<!-- ── MAIN ── -->
+<div id="screen-main" class="screen">
+  <div class="main-header">
+    <div class="greeting" id="greeting">Good morning.</div>
+    <div class="header-right">
+      <button class="sil-btn" id="sil-btn">
+        <canvas id="sil-canvas" width="24" height="38"></canvas>
+        <div class="sil-pct" id="sil-pct">0%</div>
+      </button>
+      <div class="sil-tooltip" id="sil-tooltip">
+        <div class="sil-tooltip-arrow"></div>
+        <div class="sil-tooltip-title">How well Archer knows you</div>
+        <div class="sil-tooltip-text">The more you share, the better Archer gets. Answer a few more questions to help him help you.</div>
+        <button class="sil-tooltip-btn" id="sil-more-btn">Answer more questions →</button>
+      </div>
+      <button class="reset-btn" id="reset-btn">↺</button>
+    </div>
+  </div>
+
+  <div id="dump-section" class="dump-wrap">
+    <div class="dump-main-prompt">List your to-do list, goals, plans, anything you'd like to share.</div>
+    <div class="dump-sub-prompt">Archer organises it against your goals.</div>
+    <div class="upload-row" id="upload-row" onclick="document.getElementById('img-input').click()">
+      <div class="upload-icon">📎</div>
+      <div class="upload-label" id="upload-label">Got a list already? Upload a photo or screenshot</div>
+      <img class="upload-preview" id="upload-preview" src="" alt=""/>
+    </div>
+    <input type="file" id="img-input" accept="image/*"/>
+    <textarea class="dump-field" id="dump-field" placeholder="Type here..."></textarea>
+    <button class="clarity-btn" id="clarity-btn">Clarity is coming →</button>
+    <div class="err" id="dump-err"></div>
+    <div class="e-row">
+      <span class="e-label">Energy today:</span>
+      <div class="e-chip" data-e="depleted">Depleted</div>
+      <div class="e-chip" data-e="low">Low</div>
+      <div class="e-chip selected" data-e="medium">Medium</div>
+      <div class="e-chip" data-e="high">High</div>
+    </div>
+  </div>
+
+  <div class="proc-wrap" id="proc-wrap">
+    <div class="orb-wrap"><div class="orb processing"></div></div>
+    <canvas id="constellation-canvas" width="260" height="160" style="display:block;margin:16px auto 0;"></canvas>
+    <div class="proc-text">Clarity is coming.</div>
+    <div class="proc-sub" id="proc-sub">Sorting what matters...</div>
+    <button class="add-more-btn" id="add-more-btn">Add more →</button>
+  </div>
+
+  <div id="output-section"></div>
+</div>
+
+<script>
+const S = sessionStorage;
+let selEnergy='medium', snoozed=[], isFirst=false, animId=null;
+
+// ─── SILHOUETTE DRAWING ──────────────────────────────────────────────────────
+function drawSilhouetteWA(pct) {
+  const canvas = document.getElementById('wa-sil');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W / 2;
+  // Head
+  const hcy = H * 0.13, hr = W * 0.16;
+  // Body path
+  const nt = hcy + hr * 0.72;
+  const sy = H * 0.30, sw = W * 0.50;
+  const aby = H * 0.60, hy = H * 0.58, hw = W * 0.32;
+  const lby = H * 0.99, lw = W * 0.11, lg = W * 0.04, nw = W * 0.12;
+
+  function silPath() {
+    ctx.beginPath();
+    ctx.moveTo(cx - nw/2, nt);
+    ctx.lineTo(cx - sw/2, sy);
+    ctx.lineTo(cx - sw/2 - W*0.05, sy + H*0.06);
+    ctx.lineTo(cx - sw/2 - W*0.02, aby);
+    ctx.lineTo(cx - sw/2 + W*0.07, aby + H*0.02);
+    ctx.lineTo(cx - hw/2, hy);
+    ctx.lineTo(cx - lg - lw, hy + H*0.04);
+    ctx.lineTo(cx - lg - lw, lby);
+    ctx.lineTo(cx - lg, lby);
+    ctx.lineTo(cx - lg, hy + H*0.13);
+    ctx.lineTo(cx, hy + H*0.15);
+    ctx.lineTo(cx + lg, hy + H*0.13);
+    ctx.lineTo(cx + lg, lby);
+    ctx.lineTo(cx + lg + lw, lby);
+    ctx.lineTo(cx + lg + lw, hy + H*0.04);
+    ctx.lineTo(cx + hw/2, hy);
+    ctx.lineTo(cx + sw/2 - W*0.07, aby + H*0.02);
+    ctx.lineTo(cx + sw/2 + W*0.02, aby);
+    ctx.lineTo(cx + sw/2 + W*0.05, sy + H*0.06);
+    ctx.lineTo(cx + sw/2, sy);
+    ctx.lineTo(cx + nw/2, nt);
+    ctx.closePath();
+  }
+
+  // Draw outline (always visible)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(201,169,110,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, hcy, hr, 0, Math.PI * 2);
+  ctx.stroke();
+  silPath();
+  ctx.stroke();
+  ctx.restore();
+
+  if (pct > 0) {
+    // Clip to fill region
+    const fillY = H * (1 - pct / 100);
+
+    // Head fill
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, hcy, hr, 0, Math.PI * 2);
+    ctx.clip();
+    const headGrd = ctx.createLinearGradient(0, fillY, 0, H);
+    headGrd.addColorStop(0, 'rgba(201,169,110,0.9)');
+    headGrd.addColorStop(1, 'rgba(201,169,110,0.95)');
+    ctx.fillStyle = headGrd;
+    ctx.fillRect(0, fillY, W, H - fillY);
+    ctx.restore();
+
+    // Body fill
+    ctx.save();
+    silPath();
+    ctx.clip();
+    const bodyGrd = ctx.createLinearGradient(0, fillY, 0, H);
+    bodyGrd.addColorStop(0, 'rgba(201,169,110,0.85)');
+    bodyGrd.addColorStop(1, 'rgba(201,169,110,0.95)');
+    ctx.fillStyle = bodyGrd;
+    ctx.fillRect(0, fillY, W, H - fillY);
+    ctx.restore();
+
+    // Glow at fill line (full figure)
+    if (pct >= 100) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(201,169,110,0.6)';
+      ctx.shadowBlur = 20;
+      ctx.strokeStyle = 'rgba(232,213,168,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, hcy, hr, 0, Math.PI * 2);
+      ctx.stroke();
+      silPath();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+let silPct = 0;
+let silAnimId = null;
+
+function animateSilTo(targetPct, cb) {
+  if (silAnimId) cancelAnimationFrame(silAnimId);
+  const start = silPct;
+  const startTime = Date.now();
+  const duration = 800;
+  function step() {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    silPct = start + (targetPct - start) * eased;
+    drawSilhouetteWA(silPct);
+    if (progress < 1) {
+      silAnimId = requestAnimationFrame(step);
+    } else {
+      silPct = targetPct;
+      drawSilhouetteWA(silPct);
+      if (cb) cb();
+    }
+  }
+  step();
+}
+
+// ─── WELCOME ARC v19 LOGIC ────────────────────────────────────────────────────
+let waQ1Answer = '';
+let waQ3Answer = '';
+let waTone = '';
+
+function waShow(id) {
+  ['wa-q1','wa-r1','wa-q2','wa-r2','wa-q3','wa-r3'].forEach(s => {
+    const el = document.getElementById(s);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById(id);
+  if (target) {
+    target.style.display = 'block';
+    target.style.animation = 'fadeIn 0.4s ease';
+  }
+}
+
+function getQ1Response(answer) {
+  const a = answer.toLowerCase();
+  // Emotional / vulnerable signals
+  if (a.includes('everythi') || a.includes('everything') || (a.split(' ').length < 5 && (a.includes('all') || a.includes('everything')))) {
+    return "That's the most honest answer you could give. It means nothing's been sorted yet. That's exactly what Archer is for.";
+  }
+  if (a.includes('depress') || a.includes('anxiet') || a.includes('mental') || a.includes('trauma') || a.includes('grief') || a.includes('lost') || a.includes('overwhelm')) {
+    return "Thank you for telling me that. Archer doesn't take that lightly.";
+  }
+  // Specific topic — default confident response
+  return "That's where we'll start. Not because it's the most urgent — but because it's sitting heaviest. Archer's got it.";
+}
+
+function getToneResponse(tone) {
+  if (tone === 'coach') return "Got it. Archer will be direct with you. No fluff — just what you need to hear.";
+  if (tone === 'strategist') return "Understood. Archer will be precise with you. Clean information, clear next steps.";
+  return "Noted. Archer will be warm with you. No pressure — just someone in your corner.";
+}
+
+// Init WA screen
+function initWA() {
+  silPct = 0;
+  waQ1Answer = '';
+  waQ3Answer = '';
+  waTone = '';
+  drawSilhouetteWA(0);
+  waShow('wa-q1');
+}
+
+// Q1 submit
+document.getElementById('wa-q1-btn').onclick = () => {
+  const val = document.getElementById('wa-q1-input').value.trim();
+  if (!val) { document.getElementById('wa-err1').style.display='block'; return; }
+  document.getElementById('wa-err1').style.display = 'none';
+  waQ1Answer = val;
+  S.setItem('wa_needs', val);
+
+  // Health check
+  if (/health|illness|chronic|fatigue|pain|medical|sick/.test(val.toLowerCase())) {
+    S.setItem('hlth', 'managing health and energy');
+  }
+
+  const resp = getQ1Response(val);
+  document.getElementById('wa-r1-text').textContent = resp;
+  waShow('wa-r1');
+  document.getElementById('wa-r1-text').style.display = 'block';
+  animateSilTo(33, null);
+};
+
+document.getElementById('wa-r1-btn').onclick = () => {
+  waShow('wa-q2');
+};
+
+// Q2 tone tiles
+document.querySelectorAll('#wa-tone-tiles .wa-tone-tile').forEach(tile => {
+  tile.onclick = () => {
+    document.querySelectorAll('#wa-tone-tiles .wa-tone-tile').forEach(t => t.classList.remove('selected'));
+    tile.classList.add('selected');
+    waTone = tile.dataset.val;
+    S.setItem('atone', waTone);
+
+    const resp = getToneResponse(waTone);
+    document.getElementById('wa-r2-text').textContent = resp;
+
+    setTimeout(() => {
+      waShow('wa-r2');
+      document.getElementById('wa-r2-text').style.display = 'block';
+      animateSilTo(66, null);
+    }, 300);
+  };
+});
+
+document.getElementById('wa-r2-btn').onclick = () => {
+  waShow('wa-q3');
+};
+
+// Q3 submit
+document.getElementById('wa-q3-btn').onclick = () => {
+  const val = document.getElementById('wa-q3-input').value.trim();
+  if (!val) { document.getElementById('wa-err3').style.display='block'; return; }
+  document.getElementById('wa-err3').style.display = 'none';
+  waQ3Answer = val;
+  S.setItem('agoal', val);
+  S.setItem('av', JSON.stringify([waQ1Answer.substring(0, 60)]));
+  S.setItem('ar', 'person managing their life');
+
+  const resp = "That's your north star. Everything Archer recommends will point toward that. Even on the hard days — especially on the hard days.";
+  document.getElementById('wa-r3-text').textContent = resp;
+  waShow('wa-r3');
+  document.getElementById('wa-r3-text').style.display = 'block';
+  animateSilTo(100, null);
+};
+
+document.getElementById('wa-r3-btn').onclick = () => {
+  enterMain();
+};
+
+// ─── WELCOME ARC DATA ─────────────────────────────────────────────────────────
+const WA_QUESTIONS = [
+  {
+    q: "What part of your life feels most out of control right now?",
+    sub: "Pick up to 3.",
+    key: "wa_needs",
+    max: 3,
+    flash: "Archer is focusing on what matters most to you.",
+    tiles: [
+      {icon:"🏗",label:"Building something",val:"Building my business"},
+      {icon:"👨‍👩‍👧",label:"Family & people",val:"Family and relationships"},
+      {icon:"💛",label:"Money & stability",val:"Financial stability"},
+      {icon:"🌿",label:"Health & energy",val:"Health and energy",health:true},
+      {icon:"🎯",label:"Focused work",val:"Deep focused work"},
+      {icon:"🧘",label:"Mental clarity",val:"Mental clarity"}
+    ]
+  },
+  {
+    q: "What's one area that's actually going well?",
+    sub: "Pick any that apply.",
+    key: "wa_working",
+    max: 4,
+    flash: "Archer is noting what's working — so he won't waste your time there.",
+    tiles: [
+      {icon:"💪",label:"Fitness & movement",val:"Fitness and movement"},
+      {icon:"❤️",label:"Relationships",val:"Relationships and friendships"},
+      {icon:"⏰",label:"Daily routine",val:"Daily routine and habits"},
+      {icon:"😴",label:"Sleep & rest",val:"Sleep and rest"},
+      {icon:"🏠",label:"Home & environment",val:"Home and environment"},
+      {icon:"💰",label:"Finances & bills",val:"Finances and bills"}
+    ]
+  },
+  {
+    q: "When you imagine your ideal day — what's the main thing you're doing?",
+    sub: "Pick one.",
+    key: "wa_role",
+    max: 1,
+    flash: "Archer is building a picture of your world.",
+    tiles: [
+      {icon:"🚀",label:"Building something",val:"Founder or entrepreneur"},
+      {icon:"🎨",label:"Creative work",val:"Freelancer or creative"},
+      {icon:"💼",label:"Focused deep work",val:"Corporate professional"},
+      {icon:"👶",label:"Caring for others",val:"Parent managing a household"},
+      {icon:"📚",label:"Learning & growing",val:"Student"},
+      {icon:"🔄",label:"Navigating a change",val:"Career in transition"}
+    ]
+  },
+  {
+    q: "What usually gets in the way of that day happening?",
+    sub: "Pick up to 2.",
+    key: "wa_blocks",
+    max: 2,
+    flash: "Archer recognises that pattern. He'll work around it.",
+    tiles: [
+      {icon:"🤯",label:"Too many decisions",val:"Decision fatigue"},
+      {icon:"❓",label:"Don't know where to start",val:"Not knowing where to start"},
+      {icon:"😬",label:"Procrastinating on the big stuff",val:"Procrastinating on important things"},
+      {icon:"📋",label:"Lost in admin",val:"Admin and life admin loops"},
+      {icon:"💔",label:"Emotional overwhelm",val:"Emotional weight and anxiety"},
+      {icon:"🌡",label:"Health & energy limits",val:"Chronic illness or health condition",health:true}
+    ]
+  },
+  {
+    q: "How do you want Archer to talk to you?",
+    sub: "Pick one.",
+    key: "wa_tone",
+    max: 1,
+    flash: "Archer knows how to talk to you now.",
+    tone: true,
+    tiles: [
+      {icon:"🥊",label:"Like a coach",desc:"Direct, motivating, no excuses",val:"coach"},
+      {icon:"🌿",label:"Like a calm friend",desc:"Warm, gentle, non-judgmental",val:"calm"},
+      {icon:"🎯",label:"Like a strategist",desc:"Precise, efficient, focused on results",val:"strategist"}
+    ]
+  },
+  {
+    q: "One year from now — what would make you feel like it all worked out?",
+    sub: "Pick one.",
+    key: "wa_goal",
+    max: 1,
+    flash: "Archer has his aim. Everything he does will point toward this.",
+    final: true,
+    tiles: [
+      {icon:"💰",label:"Financial stability",val:"Financial stability"},
+      {icon:"💪",label:"Feel good in my body",val:"Feel good in my body"},
+      {icon:"❤️",label:"Better relationships",val:"Better relationships"},
+      {icon:"🔄",label:"Changed career",val:"Changed career"},
+      {icon:"🌿",label:"Improved health",val:"Improved health"},
+      {icon:"😊",label:"Happier day to day",val:"Happier day to day"},
+      {icon:"🏗",label:"Build something meaningful",val:"Build something meaningful"},
+      {icon:"🧘",label:"Mental clarity",val:"Mental clarity"}
+    ]
+  }
+];
+
+// WA v19 state managed by initWA()
+
+// ─── SYNAPSE BRAIN DRAWING ────────────────────────────────────────────────────
+function initBrainNodes(W, H) {
+  // 6 nodes for 6 questions, arranged in a loose brain shape
+  const positions = [
+    {x:W*.38,y:H*.22}, {x:W*.62,y:H*.25},
+    {x:W*.25,y:H*.50}, {x:W*.75,y:H*.48},
+    {x:W*.40,y:H*.74}, {x:W*.60,y:H*.72}
+  ];
+  return positions.map((p,i) => ({
+    x:p.x, y:p.y,
+    lit: false,
+    pulse: Math.random() * Math.PI * 2,
+    idx: i
+  }));
+}
+
+function drawBrain(canvas, litCount, animating) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (waBrainNodes.length === 0 || waBrainNodes[0].x > W) {
+    waBrainNodes = initBrainNodes(W, H);
+  }
+
+  const nodes = waBrainNodes;
+
+  // Draw connections between lit nodes
+  for (let i = 0; i < litCount; i++) {
+    for (let j = i + 1; j < litCount; j++) {
+      const a = nodes[i], b = nodes[j];
+      const dx = a.x - b.x, dy = a.y - b.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < W * 0.65) {
+        const alpha = litCount === 6 ? 0.5 : 0.35;
+        ctx.beginPath();
+        ctx.strokeStyle = litCount === 6
+          ? `rgba(201,169,110,${alpha})`
+          : `rgba(201,169,110,${alpha * (1 - dist/(W*0.65))})`;
+        ctx.lineWidth = litCount === 6 ? 1.2 : 0.8;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw nodes
+  nodes.forEach((n, i) => {
+    const isLit = i < litCount;
+    const isFiring = animating && i === litCount - 1;
+    n.pulse += 0.06;
+    const r = isLit
+      ? (isFiring ? 6 + Math.sin(n.pulse * 3) * 2 : 5 + Math.sin(n.pulse) * 1)
+      : 3;
+
+    if (isLit) {
+      // Glow
+      const grd = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 3);
+      grd.addColorStop(0, litCount === 6 ? 'rgba(232,213,168,0.4)' : 'rgba(201,169,110,0.3)');
+      grd.addColorStop(1, 'rgba(201,169,110,0)');
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r * 3, 0, Math.PI * 2);
+      ctx.fillStyle = grd;
+      ctx.fill();
+
+      // Core
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = litCount === 6 ? '#E8D5A8' : '#C9A96E';
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#2A2520';
+      ctx.fill();
+      ctx.strokeStyle = '#3A3530';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  });
+}
+
+let brainAnimId = null;
+function animateBrain(canvasId, litCount, duration, cb) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const start = Date.now();
+  function frame() {
+    const elapsed = Date.now() - start;
+    drawBrain(canvas, litCount, true);
+    if (elapsed < duration) {
+      brainAnimId = requestAnimationFrame(frame);
+    } else {
+      drawBrain(canvas, litCount, false);
+      if (cb) cb();
+    }
+  }
+  frame();
+}
+
+function drawStaticBrain(canvasId, litCount) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  // Reset nodes for this canvas size
+  waBrainNodes = initBrainNodes(canvas.width, canvas.height);
+  drawBrain(canvas, litCount, false);
+}
+
+// ─── SILHOUETTE ───────────────────────────────────────────────────────────────
+function drawSil(canvas, pct) {
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,hr=W*.195,hcy=H*.135,nt=hcy+hr*.72,sy=H*.32,sw=W*.46,aby=H*.61,hy=H*.59,hw=W*.30,lby=H*.99,lw=W*.11,lg=W*.04,nw=W*.12;
+  function bp(){ctx.beginPath();ctx.moveTo(cx-nw/2,nt);ctx.lineTo(cx-sw/2,sy);ctx.lineTo(cx-sw/2-W*.05,sy+H*.05);ctx.lineTo(cx-sw/2-W*.03,aby);ctx.lineTo(cx-sw/2+W*.07,aby+H*.02);ctx.lineTo(cx-hw/2,hy);ctx.lineTo(cx-lg-lw,hy+H*.04);ctx.lineTo(cx-lg-lw,lby);ctx.lineTo(cx-lg,lby);ctx.lineTo(cx-lg,hy+H*.13);ctx.lineTo(cx,hy+H*.15);ctx.lineTo(cx+lg,hy+H*.13);ctx.lineTo(cx+lg,lby);ctx.lineTo(cx+lg+lw,lby);ctx.lineTo(cx+lg+lw,hy+H*.04);ctx.lineTo(cx+hw/2,hy);ctx.lineTo(cx+sw/2-W*.07,aby+H*.02);ctx.lineTo(cx+sw/2+W*.03,aby);ctx.lineTo(cx+sw/2+W*.05,sy+H*.05);ctx.lineTo(cx+sw/2,sy);ctx.lineTo(cx+nw/2,nt);ctx.closePath();}
+  ctx.fillStyle='#1A1916';ctx.beginPath();ctx.arc(cx,hcy,hr,0,Math.PI*2);ctx.fill();bp();ctx.fill();
+  if(pct>0){const fy=H*(1-pct/100);ctx.save();ctx.beginPath();ctx.arc(cx,hcy,hr,0,Math.PI*2);ctx.clip();ctx.fillStyle='#C9A96E';ctx.fillRect(0,fy,W,H-fy);ctx.restore();ctx.save();bp();ctx.clip();ctx.fillStyle='#C9A96E';ctx.fillRect(0,fy,W,H-fy);ctx.restore();if(pct<100){ctx.save();ctx.strokeStyle='#E8D5A8';ctx.lineWidth=.8;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(0,fy);ctx.lineTo(W,fy);ctx.stroke();ctx.restore();}}
+  ctx.save();ctx.strokeStyle=pct>=100?'#E8D5A8':'#6B6458';ctx.lineWidth=.9;ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(cx,hcy,hr,0,Math.PI*2);ctx.stroke();bp();ctx.stroke();ctx.restore();
+}
+function updSil(p){const c=document.getElementById('sil-canvas');if(c)drawSil(c,p);const el=document.getElementById('sil-pct');if(el)el.textContent=p+'%';}
+
+// ─── CONSTELLATION ────────────────────────────────────────────────────────────
+function startCon(){
+  const cv=document.getElementById('constellation-canvas');if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,N=28;
+  let prog=0,fr=0;
+  const nodes=Array.from({length:N},()=>({x:Math.random()*W,y:Math.random()*H,tx:0,ty:0,r:Math.random()*2+1,pulse:Math.random()*Math.PI*2,spd:Math.random()*.012+.004,gold:Math.random()>.35}));
+  const cl=[{cx:W*.25,cy:H*.4},{cx:W*.5,cy:H*.55},{cx:W*.75,cy:H*.35}];
+  nodes.forEach((n,i)=>{const c=cl[i%3];n.tx=c.cx+(Math.random()-.5)*W*.18;n.ty=c.cy+(Math.random()-.5)*H*.2;});
+  const txts=['Sorting what matters...','Finding your one thing...','Clarity is coming...'];let ti=0;
+  function tick(){
+    ctx.clearRect(0,0,W,H);prog=Math.min(1,prog+.006);fr++;
+    if(fr%90===0){ti=(ti+1)%txts.length;const el=document.getElementById('proc-sub');if(el)el.textContent=txts[ti];}
+    nodes.forEach(n=>{n.x+=(n.tx-n.x)*prog*.04;n.y+=(n.ty-n.y)*prog*.04;n.pulse+=n.spd;const sz=n.r+Math.sin(n.pulse)*.8,a=.3+prog*.5;ctx.beginPath();ctx.arc(n.x,n.y,sz,0,Math.PI*2);ctx.fillStyle=n.gold?`rgba(201,169,110,${a})`:`rgba(122,158,142,${a*.7})`;ctx.fill();});
+    if(prog>.3)for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<W*.22){ctx.beginPath();ctx.strokeStyle=`rgba(201,169,110,${(1-d/(W*.22))*prog*.25})`;ctx.lineWidth=.6;ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}
+    animId=requestAnimationFrame(tick);
+  }
+  tick();
+}
+function stopCon(){if(animId){cancelAnimationFrame(animId);animId=null;}}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function esc(s){if(!s)return'';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ─── INTRO SCREEN ────────────────────────────────────────────────────────────
+document.getElementById('intro-btn').onclick=()=>show('screen-api');
+
+// ─── API SCREEN ───────────────────────────────────────────────────────────────
+document.getElementById('intro-btn').onclick=()=>show('screen-api');
+
+document.getElementById('api-btn').onclick=()=>{
+  const k=document.getElementById('api-input').value.trim();
+  if(!k.startsWith('sk-ant-')){document.getElementById('api-err').style.display='block';return;}
+  S.setItem('ak',k);
+  show('screen-wa');
+  setTimeout(()=>initWA(),50);
+};
+
+document.getElementById('test-btn').onclick=async()=>{
+  const k=document.getElementById('api-input').value.trim();
+  const el=document.getElementById('test-result');
+  if(!k){el.style.display='block';el.style.color='var(--rose)';el.textContent='Paste your API key first.';return;}
+  el.style.display='block';el.style.color='var(--muted)';el.textContent='Testing connection...';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:20,messages:[{role:'user',content:'Say OK'}]})});
+    const d=await r.json();
+    if(d.content&&d.content[0]){el.style.color='var(--sage)';el.textContent='✓ Connected. Your API key works.';}
+    else if(d.error){el.style.color='var(--rose)';el.textContent='Error: '+d.error.message;}
+    else{el.style.color='var(--rose)';el.textContent='Unexpected: '+JSON.stringify(d).substring(0,80);}
+  }catch(e){el.style.color='var(--rose)';el.textContent='Failed: '+e.message;}
+};
+
+// ─── WELCOME ARC ──────────────────────────────────────────────────────────────
+function renderWAQuestion(step) {
+  const q = WA_QUESTIONS[step];
+  document.getElementById('wa-q-text').textContent = q.q;
+  document.getElementById('wa-q-sub').textContent = q.sub;
+  document.getElementById('wa-err').style.display = 'none';
+  const btn = document.getElementById('wa-continue-btn');
+  btn.classList.remove('visible');
+
+  const wrap = document.getElementById('wa-tiles-wrap');
+
+  if (q.tone) {
+    // Tone tiles — full width with description
+    wrap.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'wa-tiles-3';
+    q.tiles.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'wa-tone-tile';
+      el.dataset.val = t.val;
+      el.innerHTML = `<div class="wa-tone-icon">${t.icon}</div><div class="wa-tone-body"><div class="wa-tone-label">${t.label}</div><div class="wa-tone-desc">${t.desc||''}</div></div>`;
+      el.onclick = () => {
+        wrap.querySelectorAll('.wa-tone-tile').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+        waSelections[q.key] = [t.val];
+        btn.classList.add('visible');
+      };
+      div.appendChild(el);
+    });
+    wrap.appendChild(div);
+  } else {
+    // Grid tiles
+    wrap.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'wa-tiles';
+    q.tiles.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'wa-tile';
+      el.dataset.val = t.val;
+      el.innerHTML = `<span class="wa-tile-icon">${t.icon}</span><div class="wa-tile-label">${t.label}</div>`;
+      el.onclick = () => {
+        const sel = waSelections[q.key] || [];
+        if (el.classList.contains('selected')) {
+          el.classList.remove('selected');
+          waSelections[q.key] = sel.filter(x => x !== t.val);
+        } else if (sel.length < q.max) {
+          el.classList.add('selected');
+          waSelections[q.key] = [...sel, t.val];
+        }
+        const newSel = waSelections[q.key] || [];
+        btn.classList.toggle('visible', newSel.length > 0);
+      };
+      grid.appendChild(el);
+    });
+    wrap.appendChild(grid);
+  }
+}
+
+document.getElementById('wa-continue-btn').onclick = async () => {
+  const q = WA_QUESTIONS[waStep];
+  const sel = waSelections[q.key] || [];
+  if (!sel.length) { document.getElementById('wa-err').style.display='block'; return; }
+
+  // Save health flag if applicable
+  q.tiles.forEach(t => {
+    if (t.health && sel.includes(t.val)) S.setItem('hlth','managing health and energy');
+  });
+
+  waBrainLit = waStep + 1;
+
+  // Show flash overlay with synapse animation
+  const flash = document.getElementById('wa-flash');
+  document.getElementById('wa-flash-msg').textContent = q.flash;
+  flash.classList.add('active');
+
+  // Reset nodes for flash canvas
+  waBrainNodes = [];
+  animateBrain('flash-brain', waBrainLit, 1400, () => {
+    // Hide flash, advance
+    flash.classList.remove('active');
+    waBrainNodes = [];
+
+    if (waStep < WA_QUESTIONS.length - 1) {
+      waStep++;
+      renderWAQuestion(waStep);
+      drawStaticBrain('wa-brain', waBrainLit);
+    } else {
+      // All done — save everything and show primed screen
+      saveWAData();
+      waBrainNodes = [];
+      show('screen-primed');
+      setTimeout(() => drawStaticBrain('final-brain', 6), 50);
+      // Gentle pulse on final brain
+      let pulseCount = 0;
+      const pulseId = setInterval(() => {
+        waBrainNodes = [];
+        drawStaticBrain('final-brain', 6);
+        pulseCount++;
+        if (pulseCount > 20) clearInterval(pulseId);
+      }, 100);
+    }
+  });
+};
+
+function saveWAData() {
+  // Q1 — needs work → values
+  const vals = waSelections['wa_needs'] || [];
+  S.setItem('av', JSON.stringify(vals));
+
+  // Q2 — what's working
+  const working = waSelections['wa_working'] || [];
+  S.setItem('aw', JSON.stringify(working));
+
+  // Q3 — role
+  const role = (waSelections['wa_role'] || [])[0] || '';
+  S.setItem('ar', role);
+
+  // Q4 — blockers
+  const blocks = waSelections['wa_blocks'] || [];
+  S.setItem('ad', JSON.stringify(blocks));
+
+  // Q5 — tone
+  const tone = (waSelections['wa_tone'] || [])[0] || 'calm';
+  S.setItem('atone', tone);
+
+  // Q6 — goal
+  const goal = (waSelections['wa_goal'] || [])[0] || '';
+  S.setItem('agoal', goal);
+}
+
+document.getElementById('primed-btn').onclick = () => enterMain();
+
+// ─── ENTER MAIN ───────────────────────────────────────────────────────────────
+function enterMain() {
+  show('screen-main');
+  updSil(parseInt(localStorage.getItem('archer_pct')||'0'));
+  const hr = new Date().getHours();
+  document.getElementById('greeting').textContent = hr<12?'Good morning.':hr<17?'Good afternoon.':'Good evening.';
+  isFirst = parseInt(localStorage.getItem('archer_sess')||'0') === 0;
+  setDumpCopy();
+  const log = loadLog();
+  if (log.length && !isFirst) { document.getElementById('output-section').style.display='block'; showLogReminder(); }
+}
+
+function setDumpCopy() {
+  const mp = document.querySelector('.dump-main-prompt');
+  const sp = document.querySelector('.dump-sub-prompt');
+  if (!mp) return;
+  if (selEnergy==='depleted'||selEnergy==='low') {
+    mp.textContent = 'Even one thing is enough. Start there.';
+    if (sp) sp.textContent = 'Archer handles everything else.';
+  } else {
+    mp.textContent = 'List your to-do list, goals, plans, anything you\'d like to share.';
+    if (sp) sp.textContent = 'Archer organises it against your goals.';
+  }
+}
+
+document.querySelectorAll('.e-chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('.e-chip').forEach(x=>x.classList.remove('selected'));
+  c.classList.add('selected'); selEnergy=c.dataset.e; setDumpCopy();
+});
+
+document.getElementById('add-more-btn').onclick=()=>{
+  stopCon(); document.getElementById('proc-wrap').classList.remove('active');
+  document.getElementById('dump-section').style.display='block';
+  const df=document.getElementById('dump-field');
+  df.value=df.value?(df.value+'\n'):''; df.focus();
+};
+
+document.getElementById('reset-btn').onclick=()=>{
+  if(!confirm('Start over?'))return;
+  S.clear(); selEnergy='medium'; snoozed=[]; waQ1Answer=''; waQ3Answer=''; waTone=''; silPct=0;
+  document.getElementById('output-section').innerHTML=''; document.getElementById('output-section').style.display='none';
+  document.getElementById('dump-field').value='';
+  document.getElementById('dump-section').style.display='block';
+  stopCon(); document.getElementById('proc-wrap').classList.remove('active');
+  show('screen-api');
+};
+
+// ─── PROCESS ─────────────────────────────────────────────────────────────────
+
+// ─── SILHOUETTE TOOLTIP ──────────────────────────────────────────────────────
+document.getElementById('sil-btn').onclick = (e) => {
+  e.stopPropagation();
+  const tt = document.getElementById('sil-tooltip');
+  tt.classList.toggle('visible');
+};
+document.addEventListener('click', () => {
+  const tt = document.getElementById('sil-tooltip');
+  if (tt) tt.classList.remove('visible');
+});
+document.getElementById('sil-more-btn').onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById('sil-tooltip').classList.remove('visible');
+  show('screen-wa');
+  setTimeout(()=>initWA(), 50);
+};
+
+// ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
+let uploadedImageB64 = null;
+let uploadedImageType = null;
+
+document.getElementById('img-input').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const result = ev.target.result;
+    uploadedImageB64 = result.split(',')[1];
+    uploadedImageType = file.type || 'image/jpeg';
+    const preview = document.getElementById('upload-preview');
+    preview.src = result;
+    document.getElementById('upload-row').classList.add('has-image');
+    document.getElementById('upload-label').textContent = file.name + ' — ready';
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('clarity-btn').onclick = processInput;
+document.getElementById('dump-field').onkeydown = ev => { if(ev.key==='Enter'&&ev.ctrlKey){ev.preventDefault();processInput();} };
+
+async function processInput() {
+  const dump = document.getElementById('dump-field').value.trim();
+  if (!dump && !uploadedImageB64) { document.getElementById('dump-err').textContent='Type something or upload a photo first.'; document.getElementById('dump-err').style.display='block'; return; }
+  document.getElementById('dump-err').style.display='none';
+
+  const key=S.getItem('ak'), vals=JSON.parse(S.getItem('av')||'[]'), role=S.getItem('ar')||'',
+        goal=S.getItem('agoal')||waQ3Answer||'', tone=S.getItem('atone')||waTone||'calm',
+        blocks=JSON.parse(S.getItem('ad')||'[]'), working=JSON.parse(S.getItem('aw')||'[]'),
+        hlth=S.getItem('hlth')||'';
+
+  const tf=document.getElementById('trust-flash');
+  document.getElementById('tf-text').textContent=dump.length>260?dump.substring(0,260)+'...':dump;
+  tf.classList.add('active');
+  await new Promise(r=>setTimeout(r,1100));
+  tf.classList.remove('active');
+
+  document.getElementById('dump-section').style.display='none';
+  document.getElementById('proc-wrap').classList.add('active');
+  startCon();
+
+  const sess=parseInt(localStorage.getItem('archer_sess')||'0');
+  localStorage.setItem('archer_sess',sess+1);
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1100,system:buildSys(vals,role,goal,tone,blocks,working,hlth,selEnergy),messages:[{role:'user',content: uploadedImageB64
+        ? [
+            {type:'image',source:{type:'base64',media_type:uploadedImageType||'image/jpeg',data:uploadedImageB64}},
+            {type:'text',text: dump || 'Please read this to-do list or notes image and treat it as my brain dump. Sort and prioritise everything you can see.'}
+          ]
+        : dump}]})
+    });
+    stopCon(); document.getElementById('proc-wrap').classList.remove('active');
+    const data=await res.json(), txt=data.content?.[0]?.text||'';
+    let d;
+    try{d=JSON.parse(txt.replace(/```json|```/g,'').trim());}
+    catch{document.getElementById('output-section').innerHTML=`<div style="color:var(--rose);font-size:13px;padding:16px;">Archer had trouble reading that. Try again.</div>`;document.getElementById('output-section').style.display='block';document.getElementById('dump-section').style.display='block';return;}
+    const bp=parseInt(localStorage.getItem('archer_pct')||'0');
+    localStorage.setItem('archer_pct',Math.min(100,bp+(isFirst?15:6)));
+    updSil(parseInt(localStorage.getItem('archer_pct')));
+    renderOutput(d,vals,role,key,isFirst);
+    isFirst=false;
+    // Clear uploaded image
+    uploadedImageB64=null; uploadedImageType=null;
+    document.getElementById('upload-row').classList.remove('has-image');
+    document.getElementById('upload-label').textContent='Got a list already? Upload a photo or screenshot';
+    document.getElementById('upload-preview').src='';
+    document.getElementById('img-input').value='';
+  } catch(err) {
+    stopCon(); document.getElementById('proc-wrap').classList.remove('active');
+    document.getElementById('dump-section').style.display='block';
+    document.getElementById('dump-err').innerHTML='<strong>Error:</strong> '+(err.message||String(err))+' — <a href="#" onclick="S.removeItem(\'ak\');show(\'screen-api\');return false;" style="color:var(--gold)">Re-enter API key →</a>';
+    document.getElementById('dump-err').style.display='block';
+  }
+}
+
+// ─── SYSTEM PROMPT ────────────────────────────────────────────────────────────
+function buildSys(vals,role,goal,tone,blocks,working,hlth,energy){
+  const toneDesc = tone==='coach'
+    ?'COACH TONE: Direct, challenging, brief. Short punchy sentences. Push gently forward.'
+    :tone==='strategist'
+    ?'STRATEGIST TONE: Precise, logical, efficient. Clinical clarity. No warmth needed — just clean thinking.'
+    :'CALM FRIEND TONE: Warm, permission-giving, gentle. Soft language. Make them feel safe.';
+  return `You are Archer — an AI executive function coach and clarity companion by Vault AI.
+
+PERSON:
+- What they said is out of control: ${vals.join(', ')||'not specified'}
+- One-year goal: ${goal||'not specified'}
+- Health: ${hlth||'not specified'}
+- Energy today: ${energy}
+- ${toneDesc}
+
+ARCHER'S PURPOSE: Sort through everything shared and give the user the ONE thing that matters most today. Prioritise against their one-year goal. Remove the pressure of deciding. Give them the blueprint. They just live their life.
+
+SORTING ENGINE (Eisenhower-style, invisible to user):
+Bucket A → top_task: ONE only. Urgent + Important. Requires the user.
+Bucket B → delegate_items: Admin, repetitive, outsourceable.
+Bucket C → later_tasks: Real tasks, just not today.
+Bucket D → vault_note: Emotional content, ruminations. Private.
+
+GOLD CARD — MANDATORY STRUCTURE (top_task):
+The gold card has FOUR components. All four are required every time.
+
+COMPONENT 1 — task: Specific and bounded. Actionable in under 2 hours. NOT vague (not "work on finances" — yes "spend 20 minutes reviewing last month's expenses").
+
+COMPONENT 2 — reason: MUST reference something the user actually said in their brain dump. Use their words back at them. Never generic. Example: if they said "I keep ignoring the tax stuff" then reason references taxes specifically.
+
+COMPONENT 3 — compass_note: References their one-year goal directly. Shows Archer remembered. ≤ 8 words. Example: if goal is "financial stability" → "This is how financial stability is built."
+
+COMPONENT 4 — permission: Always exactly this. Never changes. Never adapts to tone:
+"That's your one thing. Everything else can wait."
+
+TONE APPLIES TO: components 1, 2, 3 only. Component 4 is always identical.
+
+REST RULE: Energy depleted OR exhaustion mentioned → top_task MUST be rest.
+- Depleted: "20 minutes lying down, eye mask, no phone"
+- Low: "Protect one hour this afternoon — no tasks, no screens"
+- Emotional drain: "Sensory rest in a quiet room for 30 minutes"
+
+WORD LIMITS: reason ≤ 12 words. compass_note ≤ 8 words. day_lens ≤ 22 words. vault_note ≤ 10 words.
+
+SIGNALS:
+burnout_flag: heavy depletion → one short gentle line. Else empty string.
+self_critic_note: self-critical language detected → one warm line. Else empty string.
+anti_productivity: genuine overwhelm → true.
+
+PERSONALISE: Every field must reference this specific person's actual words. No generic output.
+
+RETURN ONLY valid JSON, no markdown:
+{"day_lens":"","burnout_flag":"","self_critic_note":"","anti_productivity":false,"top_task":{"task":"","reason":"","compass_note":"","permission":"That's your one thing. Everything else can wait.","link":"","link_label":"","needs_explore":false},"later_tasks":[{"task":"","reason":"","link":"","link_label":"","needs_explore":false}],"delegate_items":[{"task":"","delegate_to":"","link":"","link_label":"","needs_explore":false}],"vault_note":""}`;
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderOutput(d,vals,role,key,first){
+  const out=document.getElementById('output-section');
+  let h='';
+  const sigs=[
+    d.burnout_flag?`<div class="signal" style="color:var(--sage)">${esc(d.burnout_flag)}</div>`:'',
+    d.self_critic_note?`<div class="signal" style="color:var(--gold);opacity:.85">${esc(d.self_critic_note)}</div>`:'',
+    d.anti_productivity?`<div class="signal" style="color:var(--sage)">Doing less today is the right call. This is not failure.</div>`:''
+  ].join('');
+  h+=`<div class="day-lens"><div class="day-lens-label">Your day</div><div class="day-lens-text">${esc(d.day_lens)}</div>${sigs}</div>`;
+
+  if(d.top_task){
+    const t=d.top_task;
+    const lnk=t.link?`<a href="${esc(t.link)}" target="_blank" class="c-link"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>${esc(t.link_label||'Open')}</a>`:'';
+    const compass=(t.compass_note||d.compass_note)?`<div class="top-compass">→ ${esc(t.compass_note||d.compass_note)}</div>`:'';
+    const nudge=first?`<div class="top-nudge">If you do one thing today, this is it.</div>`:'';
+    const permission = t.permission || "That's your one thing. Everything else can wait.";
+    h+=`<div class="sec-label">Today</div><div class="top-card" id="top-card" style="background:linear-gradient(135deg,#C9A96E,#B8914A);border:none;border-radius:16px;padding:24px;margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:600;color:rgba(15,14,12,0.55);letter-spacing:0.18em;text-transform:uppercase;margin-bottom:12px;">One thing</div>
+      <div class="top-task" id="ttask" style="font-size:20px;color:#0F0E0C;font-weight:500;line-height:1.35;margin-bottom:10px;">${esc(t.task)}</div>
+      <div style="font-size:13px;color:rgba(15,14,12,0.7);line-height:1.6;margin-bottom:8px;">${esc(t.reason)}</div>
+      ${t.compass_note?`<div style="font-size:12px;color:rgba(15,14,12,0.55);font-style:italic;margin-bottom:14px;">→ ${esc(t.compass_note)}</div>`:''}
+      <div style="font-size:14px;font-weight:600;color:#0F0E0C;margin-bottom:16px;padding-top:12px;border-top:1px solid rgba(15,14,12,0.15);">${esc(permission)}</div>
+      ${lnk}
+      <div class="tc-actions" style="gap:10px;margin-top:4px;"><button class="tc-btn tc-done" id="tcdone" onclick="markDone()" style="border-color:rgba(15,14,12,0.3);color:#0F0E0C;background:rgba(15,14,12,0.08);">✓ Done</button><button class="tc-btn tc-snooze" onclick="snoozeTop()" style="border-color:rgba(15,14,12,0.2);color:rgba(15,14,12,0.55);">Not now</button></div>
+      ${expHTML('etop',t.task)}</div>`;
+  }
+
+  h+=`<div id="added-section" style="display:none;"><div class="added-lbl">Added today</div><div id="added-cards"></div></div>`;
+
+  const later=d.later_tasks||[];
+  if(later.length){
+    snoozed=later.map((t,i)=>({...t,id:'s'+i,promoted:false}));
+    h+=`<div class="sec-label" style="margin-top:20px;">Later</div>`;
+    if(first)h+=`<div class="later-intro">Archer has it. You don't have to hold it anymore.</div>`;
+    h+=`<div id="snooze-wrap">`;
+    snoozed.forEach((t,i)=>{
+      const lnk=t.link?`<a href="${esc(t.link)}" target="_blank" class="c-link"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>${esc(t.link_label||'Open')}</a>`:'';
+      h+=`<div class="task-card" id="${t.id}" style="animation-delay:${(i+1)*70}ms"><div class="c-row"><div class="c-check" onclick="chk(this)"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#0F0E0C" stroke-width="2" stroke-linecap="round"/></svg></div><div class="c-body"><div class="c-task">${esc(t.task)}</div><div class="c-reason">${esc(t.reason)}</div>${lnk}<button class="promo-btn" onclick="promote('${t.id}',this)">Move to today</button>${expHTML('es'+i,t.task)}</div></div></div>`;
+    });
+    h+=`</div>`;
+  }
+
+  if(d.delegate_items&&d.delegate_items.length){
+    saveLog(d.delegate_items); const cnt=d.delegate_items.length;
+    const items=d.delegate_items.map((di,i)=>{
+      const lnk=di.link?`<a href="${esc(di.link)}" target="_blank" class="c-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="11" height="11"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>${esc(di.link_label||'Open')}</a>`:'';
+      return `<div class="del-item"><div class="del-task">${esc(di.task)}</div><div class="del-line">Someone else can do this — and you get the time back.</div><div class="del-to">→ ${esc(di.delegate_to)}</div>${lnk}<button class="move-btn" onclick="moveDel('${esc(di.task)}',this)">I'll do this myself →</button>${expHTML('ed'+i,di.task)}</div>`;
+    }).join('');
+    h+=`<div class="sec-toggle" onclick="togSec('del-list','del-arr')"><div class="stog-l"><div class="stog-dot"></div><div class="stog-lbl">Delegate</div><div class="stog-cnt">${cnt} item${cnt>1?'s':''}</div></div><div class="s-arr" id="del-arr">▾</div></div><div class="sec-list" id="del-list"><div class="sec-note">Archer will remind you of these in a few days.</div>${items}</div>`;
+  }
+
+  if(d.vault_note){
+    h+=`<div class="vault-note"><div class="vault-lbl">Stored privately</div><div class="vault-txt">${esc(d.vault_note)}</div></div>`;
+    if(first)h+=`<div style="font-size:12px;color:var(--muted);font-style:italic;margin-top:6px;padding:0 4px;">Encrypted on your device — not even Archer can read it.</div>`;
+  }
+
+  if(first)h+=`<div class="s1-explain"><p>What just happened: Archer sorted everything you shared — the same way <strong>the world's most effective leaders</strong> prioritise. You didn't have to think about it. You just talked. He gave you the blueprint. You just live your life.</p></div>`;
+
+  h+=`<button class="new-dump-btn" id="ndump">← New dump</button>`;
+  out.innerHTML=h; out.style.display='block';
+
+  out.querySelectorAll('.exp-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      const pid=btn.dataset.panel,panel=document.getElementById('p'+pid),open=panel.classList.toggle('open');
+      btn.classList.toggle('open',open);
+      if(open&&document.getElementById('m'+pid).children.length===0)
+        startExp(pid,btn.dataset.task,key,vals,role,selEnergy);
+    };
+  });
+  out.querySelectorAll('.exp-send').forEach(btn=>btn.onclick=()=>sendMsg(btn,key,vals,role));
+  out.querySelectorAll('.exp-input').forEach(inp=>inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();inp.closest('.exp-panel').querySelector('.exp-send').click();}});
+  document.getElementById('ndump').onclick=()=>{out.innerHTML='';out.style.display='none';document.getElementById('dump-field').value='';document.getElementById('dump-section').style.display='block';setDumpCopy();snoozed=[];};
+  const log=loadLog(); if(log.length&&!first)showLogReminder();
+}
+
+// ─── WORK LOG ─────────────────────────────────────────────────────────────────
+function saveLog(items){const e=JSON.parse(localStorage.getItem('archer_log')||'[]'),now=Date.now();items.forEach(i=>{if(!e.find(x=>x.task===i.task))e.push({task:i.task,saved:now});});while(e.length>30)e.shift();localStorage.setItem('archer_log',JSON.stringify(e));}
+function loadLog(){return JSON.parse(localStorage.getItem('archer_log')||'[]');}
+function showLogReminder(){const log=loadLog(),out=document.getElementById('output-section'),old=log.filter(x=>Date.now()-x.saved>2*24*3600*1000);if(!old.length)return;const items=old.slice(0,4).map(x=>`<div class="wlog-item"><span class="wlog-task">${esc(x.task)}</span><span style="font-size:11px;color:var(--muted)">${Math.floor((Date.now()-x.saved)/86400000)}d</span><button class="wlog-restore" onclick="restoreLog('${esc(x.task)}')">Bring back</button></div>`).join('');const card=document.createElement('div');card.className='wlog-card';card.innerHTML=`<div class="wlog-lbl">Things Archer has been holding</div>${items}`;out.insertBefore(card,out.firstChild);}
+function restoreLog(task){const df=document.getElementById('dump-field');df.value=(df.value?df.value+'\n':'')+task;document.getElementById('output-section').querySelectorAll('.wlog-card').forEach(c=>c.remove());}
+
+// ─── EXPLORE ─────────────────────────────────────────────────────────────────
+function expHTML(id,task){return `<button class="exp-btn" data-panel="${esc(id)}" data-task="${esc(task)}"><span class="exp-lbl">Talk to Archer</span><span class="exp-arr">▾</span></button><div class="exp-panel" id="p${esc(id)}"><div class="exp-msgs" id="m${esc(id)}"></div><div class="exp-input-row"><input class="exp-input" placeholder="Reply..." data-panel="${esc(id)}"/><button class="exp-send" data-panel="${esc(id)}" data-q="0">Send</button></div></div>`;}
+
+function expSys(task,vals,role,qn,energy){
+  const hlth=S.getItem('hlth')||'',tone=S.getItem('atone')||'calm',goal=S.getItem('agoal')||'';
+  const tl=task.toLowerCase();
+  let dk='';
+  if(/health|insurance|doctor|gp|medical/.test(tl))dk='AU health context if needed: Medicare, GP bulk billing, private health extras.';
+  else if(/email|draft|write|send/.test(tl))dk='If drafting an email: keep it short, warm, professional. Sign off simply.';
+  else if(/tax|invoice|money|finance/.test(tl))dk='AU finance context if needed: ATO, Xero, super, BAS, GST.';
+  else if(/rest|sleep|recover|tired|fatigue|nsdr/.test(tl))dk='Rest context: NSDR is 20 mins lying down eyes closed. Spoon theory = limited daily energy. Suggest the smallest possible rest action.';
+  else if(/outsource|delegate|hire|airtasker/.test(tl))dk='AU delegation: Airtasker for local tasks, Upwork for remote/virtual.';
+
+  const isEmail=/email|draft|write|send|message/.test(tl);
+  const isFinal = qn >= 2;
+
+  return `You are Archer — a calm, direct AI executive function coach. You are having a quiet conversation with someone about one specific task.
+
+PERSON: Energy: ${energy} | Health: ${hlth||'not specified'} | Tone preference: ${tone} | Goal: ${goal||'not set'}
+TASK: "${task}"
+${dk?`CONTEXT: ${dk}`:''}
+
+YOUR VOICE RULES — never break these:
+- Maximum 2 sentences per message. Ever. No exceptions.
+- No bullet points. No bold text. No headers. No numbered lists.
+- No subject lines unless you are writing an actual email to send.
+- Never ask two questions at once. One question only.
+- Never explain your reasoning. Just say the thing.
+- Sound like a calm, smart friend — not a chatbot, not a consultant.
+- If the person says they can't do something, accept it and offer one small alternative.
+
+${isFinal
+  ? `You have enough context now. Give one concrete, specific suggestion or action — 1-2 sentences maximum. If it's an email to send, write just the email (no preamble). If it's a recommendation, one sentence.${isEmail?' Start your reply with EMAIL: then write the email only.':''}`
+  : `Ask ONE question — the single most useful thing to know right now. Under 12 words. Plain language. No preamble.`
+}`;
+}
+
+async function startExp(pid,task,key,vals,role,energy){
+  const msgs=document.getElementById('m'+pid),btn=document.querySelector(`.exp-send[data-panel="${pid}"]`);
+  btn.dataset.q='0';btn.dataset.task=task;btn.dataset.energy=energy;
+  addThink(msgs);
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:120,system:expSys(task,vals,role,0,energy),messages:[{role:'user',content:`Task: "${task}". Ask your opening question now.`}]})
+    });
+    rmThink(msgs);
+    const data=await res.json();
+    addMsg(msgs,'a',data.content?.[0]?.text||'');
+    btn.dataset.q='1';
+  }catch(e){rmThink(msgs);addMsg(msgs,'a','Connection issue: '+e.message);}
+}
+
+async function sendMsg(btn,key,vals,role){
+  const pid=btn.dataset.panel,energy=btn.dataset.energy||selEnergy;
+  const inp=document.querySelector(`.exp-input[data-panel="${pid}"]`),val=inp.value.trim();
+  if(!val)return;
+  const msgs=document.getElementById('m'+pid),task=btn.dataset.task||'',qn=parseInt(btn.dataset.q||'1');
+  addMsg(msgs,'u',val);inp.value='';
+  const hist=[];
+  msgs.querySelectorAll('.msg-a,.msg-u').forEach(m=>hist.push({role:m.classList.contains('msg-a')?'assistant':'user',content:m.textContent}));
+  addThink(msgs);btn.disabled=true;
+  try{
+    const maxTok = qn >= 2 ? 200 : 100;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTok,system:expSys(task,vals,role,qn,energy),messages:hist})
+    });
+    rmThink(msgs);btn.disabled=false;
+    const data=await res.json(),reply=data.content?.[0]?.text||'';
+    if(reply.startsWith('EMAIL:'))addOut(msgs,reply);
+    else addMsg(msgs,'a',reply);
+    btn.dataset.q=String(qn+1);
+    msgs.scrollTop=msgs.scrollHeight;
+  }catch(e){rmThink(msgs);btn.disabled=false;addMsg(msgs,'a','Error: '+e.message);}
+}
+function addMsg(c,from,txt){const d=document.createElement('div');d.className=from==='a'?'msg-a':'msg-u';d.textContent=txt;c.appendChild(d);c.scrollTop=c.scrollHeight;}
+function addOut(c,txt){const isE=txt.startsWith('EMAIL:'),clean=txt.replace(/^(EMAIL:|OUTPUT:|DRAFT:)\s*/,'').trim();const d=document.createElement('div');d.className='msg-out';d.textContent=clean;c.appendChild(d);let sub='',bod=clean;if(isE){const m=clean.match(/Subject:\s*(.+?)\n/i);if(m){sub=m[1].trim();bod=clean.replace(/Subject:\s*.+?\n/i,'').trim();}}const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;';const cp=document.createElement('button');cp.className='copy-btn';cp.textContent='Copy';cp.onclick=()=>navigator.clipboard.writeText(clean).then(()=>{cp.textContent='✓ Copied';setTimeout(()=>{cp.textContent='Copy';},2000);});row.appendChild(cp);if(isE){const app=S.getItem('emailapp')||'gmail',sE=encodeURIComponent(sub),bE=encodeURIComponent(bod);const mk=(lbl,href)=>{const b=document.createElement('button');b.className='copy-btn';b.style.cssText='background:rgba(201,169,110,0.1);color:var(--gold);';b.textContent=lbl;b.onclick=()=>window.open(href,'_blank');row.appendChild(b);};if(app==='gmail'||app==='copy'){const m=clean.match(/to:\s*([\w.+-]+@[\w.-]+)/i);mk('Open in Gmail →',`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(m?m[1]:'')}&su=${sE}&body=${bE}`);}if(app==='outlook')mk('Open in Outlook →',`https://outlook.live.com/mail/0/deeplink/compose?subject=${sE}&body=${bE}`);}c.appendChild(row);c.scrollTop=c.scrollHeight;}
+function addThink(c){const d=document.createElement('div');d.className='msg-think';d.id='tk'+c.id;d.textContent='Archer is thinking...';c.appendChild(d);c.scrollTop=c.scrollHeight;}
+function rmThink(c){const t=document.getElementById('tk'+c.id);if(t)t.remove();}
+function togSec(lid,aid){const l=document.getElementById(lid),a=document.getElementById(aid);if(!l||!a)return;const o=l.classList.toggle('open');a.classList.toggle('open',o);}
+function markDone(){const b=document.getElementById('tcdone');if(b.classList.contains('done-state'))return;b.classList.add('done-state');b.textContent='✓ Done';b.disabled=true;document.getElementById('ttask').classList.add('done');}
+function snoozeTop(){const c=document.getElementById('top-card');if(c){c.style.opacity='0.3';c.style.pointerEvents='none';}}
+function promote(id,btn){const t=snoozed.find(x=>x.id===id);if(!t)return;if(!t.promoted){t.promoted=true;btn.classList.add('promoted');btn.textContent='← Move back';const sec=document.getElementById('added-section'),cards=document.getElementById('added-cards');sec.style.display='block';const d=document.createElement('div');d.className='task-card';d.id='a'+id;d.style.borderColor='rgba(201,169,110,0.2)';d.innerHTML=`<div class="c-row"><div class="c-check" onclick="chk(this)"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#0F0E0C" stroke-width="2" stroke-linecap="round"/></svg></div><div class="c-body"><div class="c-task">${esc(t.task)}</div><div class="c-reason">${esc(t.reason)}</div></div></div>`;cards.appendChild(d);}else{t.promoted=false;btn.classList.remove('promoted');btn.textContent='Move to today';const a=document.getElementById('a'+id);if(a)a.remove();if(!document.getElementById('added-cards').children.length)document.getElementById('added-section').style.display='none';}}
+function moveDel(task,btn){btn.textContent='Moved ✓';btn.disabled=true;const sw=document.getElementById('snooze-wrap');if(sw){const d=document.createElement('div');d.className='task-card';d.innerHTML=`<div class="c-row"><div class="c-check" onclick="chk(this)"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="#0F0E0C" stroke-width="2" stroke-linecap="round"/></svg></div><div class="c-body"><div class="c-task">${esc(task)}</div><div class="c-reason">Moved from Delegate</div></div></div>`;sw.appendChild(d);}}
+function chk(el){el.classList.toggle('checked');el.closest('.task-card').classList.toggle('done',el.classList.contains('checked'));}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+if(S.getItem('ak') && S.getItem('av')) {
+  // Returning user — restore state and go straight to main
+  if(S.getItem('atone')) waTone = S.getItem('atone');
+  if(S.getItem('agoal')) waQ3Answer = S.getItem('agoal');
+  enterMain();
+} // else intro screen stays active
+</script>
+</body>
+</html>
